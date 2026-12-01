@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="img/walkie-icon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="img/walkie-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="img/walkie-icon-180.png">
+<title>Claude 对讲机 · 网站数据</title>
+<!-- Owner-only dashboard for ai-call-b69.pages.dev and /call/. Reads the shared analytics backend with the
+     same STATS_TOKEN as the portfolio dashboard (?site=ai-call returns only this site's data). Not tracked. -->
+<style>
+  :root { --bg:#0e0d0c; --panel:#171514; --panel2:#1f1c1a; --line:#2a2623; --text:#ece6df; --muted:#8f877f; --clay:#d97757; --green:#3ddc97; --red:#ff6b6b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:24px 20px 60px; }
+  header, .wrap, .foot { max-width:1100px; margin:0 auto; }
+  header { margin-bottom:22px; }
+  h1 { display:flex; align-items:center; gap:10px; font-size:22px; font-weight:700; }
+  h1 img { width:28px; height:28px; }
+  .sub { color:var(--muted); font-size:13px; margin-top:6px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:18px; }
+  input, select, button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font-size:13px; outline:none; font-family:inherit; }
+  input:focus, select:focus { border-color:var(--clay); }
+  button { background:var(--clay); border:none; color:#fff; font-weight:600; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  .status { font-size:12px; color:var(--muted); } .status.err { color:var(--red); } .status.ok { color:var(--green); }
+  .selfctl { display:inline-flex; align-items:center; gap:5px; color:#a49c94; font-size:12px; cursor:pointer; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  .card .label { color:var(--muted); font-size:12px; }
+  .card .value { font-size:30px; font-weight:700; margin-top:8px; font-variant-numeric:tabular-nums; }
+  .card .hint { color:var(--muted); font-size:11px; margin-top:4px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .grid.full { grid-template-columns:1fr; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; }
+  .panel h3 { font-size:14px; font-weight:600; margin-bottom:12px; color:#d7cfc7; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-weight:500; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.opt td { color:#b8afa6; font-size:12.5px; }
+  .muted { color:var(--muted); font-size:12px; line-height:1.7; margin-top:10px; }
+  code { font:12px ui-monospace,Menlo,monospace; background:var(--panel2); padding:1px 6px; border-radius:5px; color:#f0b59c; }
+  .foot { margin-top:30px; color:var(--muted); font-size:12px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="img/icon.png" alt="">Claude 对讲机 · 网站数据</h1>
+  <div class="sub">官网 ai-call-b69.pages.dev 和网页版 /call/ 的访问、来源和功能使用 · 仅本人凭 Token 查看</div>
+  <div class="controls">
+    <input id="token" type="password" placeholder="看板 Token（和作品集看板同一个）" style="min-width:240px">
+    <select id="days"><option value="1">今天</option><option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option></select>
+    <label class="selfctl"><input type="checkbox" id="exSelf" checked>排除本地测试</label>
+    <label class="selfctl"><input type="checkbox" id="exHost">排除机房 IP</label>
+    <button id="load">加载</button>
+    <span class="status" id="status"></span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="cards" id="cards"></div>
+
+  <div class="grid full"><div class="panel">
+    <h3>从哪来 · 视频号 / X / 作品集</h3>
+    <div class="scroll"><table id="sources"><thead><tr><th>来源</th><th>页面</th><th class="num">访问次数</th><th class="num">访客</th><th class="num">平均可见停留</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted">分享链接请带标记：视频号用 <code>?from=wx</code>，X 用 <code>?from=x</code>（微信里打开通常拿不到来源网址，只能靠标记区分）。同一次浏览从官网点进网页版，标记会跟着带过去；没带标记的按来源网址判断。</p>
+  </div></div>
+
+  <div class="grid full"><div class="panel">
+    <h3>两个页面</h3>
+    <div class="scroll"><table id="pages"><thead><tr><th>页面</th><th class="num">访问次数</th><th class="num">独立访客</th><th class="num">IP</th><th class="num">平均可见停留</th><th class="num">平均看到</th></tr></thead><tbody></tbody></table></div>
+  </div></div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>官网首页 · 功能点击率</h3>
+      <div class="scroll"><table id="home"><thead><tr><th>功能</th><th class="num">点击</th><th class="num">点击率</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h3>网页版 /call/ · 功能点击率</h3>
+      <div class="scroll"><table id="web"><thead><tr><th>功能 / 选项</th><th class="num">点击</th><th class="num">点击率</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+  <p class="muted">点击率 = 点击次数 ÷ 该页访问次数，重复操作会超过 100%。官网首页里嵌的网页版预览不计数。停留只算页面在前台可见的时间。</p>
+
+  <div class="grid full"><div class="panel">
+    <h3>访客 · IP · 网络机构 · 城市 · 来源</h3>
+    <div class="scroll"><table id="visitors"><thead><tr><th>最近活动</th><th>访客编号</th><th>IP</th><th>网络机构 / 城市</th><th>来源</th><th>看过</th><th class="num">访问</th><th class="num">可见总停留</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted">一行 = 一个浏览器（匿名编号，换网络、隔天再来仍是同一行）。网络机构来自 Cloudflare，只作参考，不等于本人公司。最多显示 200 行。</p>
+  </div></div>
+
+  <div class="grid full"><div class="panel">
+    <h3>作品集里的对讲机案例页 · bill-fei.github.io/bill-portfolio/#case-ai-call</h3>
+    <p id="caseSummary" class="muted" style="margin:0 0 12px">加载后查看。</p>
+    <div class="grid" style="margin-top:0">
+      <div class="scroll"><table id="caseFeatures"><thead><tr><th>页面功能 / 选项</th><th class="num">点击</th><th class="num">点击率</th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table id="caseVisitors"><thead><tr><th>最近活动</th><th>IP</th><th>网络机构 / 城市</th><th class="num">访问</th><th class="num">可见总停留</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <p class="muted">这是访客在作品集网站里打开对讲机案例时的数据（案例页上的声音/语速/模型面板、宣传片、去官网的按钮），和官网是两个网站，分开统计。</p>
+  </div></div>
+</div>
+<div class="foot">Claude 对讲机的数据都在这里；作品集其他内容在 bill-portfolio-analytics.pages.dev 查看。</div>
+
+<script>
+(function () {
+  var ENDPOINT = 'https://bill-portfolio-analytics.pages.dev';
+  var TOKEN_KEY = 'bill_stats_token';
+  var $ = function (id) { return document.getElementById(id); };
+  var PAGE = { 'ai-call-home': '官网首页', 'ai-call-web': '网页版' };
+  function dur(s) { if (!s) return '0'; if (s < 60) return s + 's'; if (s < 3600) return (s / 60).toFixed(1) + 'm'; return (s / 3600).toFixed(1) + 'h'; }
+  function ts(t) { if (!t) return '-'; var d = new Date(t), p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function rate(v) { return v == null ? '—' : v.toFixed(1) + '%'; }
+  function status(text, cls) { $('status').textContent = text; $('status').className = 'status' + (cls ? ' ' + cls : ''); }
+  function fill(id, rows, numFrom, optRows) {
+    var tbody = $(id).querySelector('tbody'); tbody.replaceChildren();
+    var cols = $(id).querySelectorAll('th').length;
+    if (!rows.length) { var tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = cols; td.className = 'muted'; td.textContent = '暂无数据'; tr.appendChild(td); tbody.appendChild(tr); return; }
+    rows.forEach(function (values, r) {
+      var tr = document.createElement('tr'); if (optRows && optRows[r]) tr.className = 'opt';
+      values.forEach(function (v, i) { var td = document.createElement('td'); td.textContent = v == null ? '未知' : v; if (i >= numFrom) td.className = 'num'; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    });
+  }
+  function features(id, list) {
+    var rows = [], opt = [];
+    list.forEach(function (f) {
+      rows.push([f.name, f.clicks, rate(f.rate_pct)]); opt.push(false);
+      f.options.forEach(function (o) { rows.push(['　↳ ' + o.name, o.clicks, rate(o.rate_pct)]); opt.push(true); });
+    });
+    fill(id, rows, 1, opt);
+  }
+  function card(label, value, hint) {
+    var c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = '<div class="label"></div><div class="value"></div><div class="hint"></div>';
+    c.children[0].textContent = label; c.children[1].textContent = value; c.children[2].textContent = hint || '';
+    return c;
+  }
+  function render(s) {
+    var home = s.pages[0], web = s.pages[1];
+    var bySource = function (name) { return s.sources.filter(function (x) { return x.source === name; }).reduce(function (n, x) { return n + x.visits; }, 0); };
+    var film = (s.features.home.find(function (f) { return f.key === 'film-play'; }) || {}).clicks || 0;
+    var filmDone = (s.features.home.find(function (f) { return f.key === 'film-100'; }) || {}).clicks || 0;
+    $('cards').replaceChildren(
+      card('官网访问', home.visits, home.visitors + ' 位访客 · 平均停留 ' + dur(home.avg_duration_s)),
+      card('网页版访问', web.visits, web.visitors + ' 位访客 · 平均停留 ' + dur(web.avg_duration_s)),
+      card('来自视频号', bySource('视频号'), '带 ?from=wx 的访问'),
+      card('来自 X', bySource('X'), '带 ?from=x 的访问'),
+      card('宣传片播放', film, '看完 ' + filmDone + ' 次')
+    );
+    fill('sources', s.sources.map(function (x) { return [x.source, PAGE[x.page] || x.page, x.visits, x.visitors, dur(x.avg_duration_s)]; }), 2);
+    fill('pages', s.pages.map(function (p) { return [p.name, p.visits, p.visitors, p.unique_ips, dur(p.avg_duration_s), p.avg_scroll == null ? '-' : p.avg_scroll + '%']; }), 1);
+    features('home', s.features.home);
+    features('web', s.features.web);
+    fill('visitors', s.visitors.map(function (v) {
+      return [ts(v.last_ts), v.visitor_id, v.ip || '未知', (v.net_org || '未知网络') + ' / ' + (v.city || '未知城市'), v.source,
+        String(v.pages || '').split(',').filter(Boolean).map(function (p) { return PAGE[p] || p; }).join('、'), v.visits, dur(v.seconds)];
+    }), 6);
+  }
+  function renderCase(c) {
+    if (!c || c.unavailable) { $('caseSummary').textContent = '案例页数据暂时读不出来，请稍后重试。'; return; }
+    $('caseSummary').textContent = c.visits + ' 次访问 · ' + c.unique_ips + ' 个 IP · 平均可见停留 ' + dur(c.avg_duration_s);
+    features('caseFeatures', c.features);
+    fill('caseVisitors', c.visitors.map(function (v) { return [ts(v.last_ts), v.ip || '未知', (v.net_org || '未知网络') + ' / ' + (v.city || '未知城市'), v.visits, dur(v.seconds)]; }), 3);
+  }
+  function load() {
+    var token = $('token').value.trim();
+    if (!token) { status('请先填写看板 Token', 'err'); return; }
+    localStorage.setItem(TOKEN_KEY, token);
+    status('加载中…');
+    var q = '?site=ai-call&token=' + encodeURIComponent(token) + '&days=' + $('days').value +
+      '&excludeSelf=' + ($('exSelf').checked ? 1 : 0) + '&excludeHosting=' + ($('exHost').checked ? 1 : 0);
+    fetch(ENDPOINT + '/api/stats' + q).then(function (r) {
+      if (r.status === 401) throw new Error('Token 不对');
+      if (!r.ok) throw new Error('后台出错（' + r.status + '）');
+      return r.json();
+    }).then(function (d) {
+      if (!d.site || d.site.unavailable) { status('数据暂时读不出来，请稍后重试', 'err'); return; }
+      render(d.site);
+      renderCase(d.portfolio_case);
+      status('已更新 · ' + ts(d.generated_at) + (d.warnings && d.warnings.length ? ' · 部分数据读取失败' : ''), d.warnings && d.warnings.length ? 'err' : 'ok');
+    }).catch(function (e) { status(e.message || '加载失败', 'err'); });
+  }
+  $('token').value = localStorage.getItem(TOKEN_KEY) || '';
+  $('load').addEventListener('click', load);
+  $('days').addEventListener('change', load);
+  $('exSelf').addEventListener('change', load);
+  $('exHost').addEventListener('change', load);
+  $('token').addEventListener('keydown', function (e) { if (e.key === 'Enter') load(); });
+  if ($('token').value) load();
+})();
+</script>
+</body>
+</html>

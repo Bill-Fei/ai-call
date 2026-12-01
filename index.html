@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="img/walkie-icon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="img/walkie-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="img/walkie-icon-180.png">
+<title>AI 对讲机 · 一句话，直接操控你的电脑</title>
+<meta name="description" content="Mac 上的 AI 语音助手：点按右 ⌘ 说一句话，它替你查天气、开文件夹、翻邮件、放音乐；按住右 ⌥ 听写，整理好的文字直接填进任意输入框。">
+
+<style>
+  :root {
+    --paper:#f3f5f6; --paper2:#e8ecee; --card:#ffffff; --ink:#0f1417; --ink2:#2a3238; --muted:#69747b; --faint:#9aa4aa;
+    --line:rgba(15,20,23,.09); --teal:#08C29E; --blue:#2B87EB; --brand:#1AA3C7; --brand-d:#1586A6; --brand-l:#d4eef4; --brand-hi:#5CC8E0;
+    --grad:linear-gradient(90deg,#08C29E,#2B87EB); --night:#0c0e10;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.75 -apple-system,"SF Pro Text","PingFang SC",sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { width:min(1120px,88vw); margin:0 auto; }
+  a { color:inherit; }
+  .glyph { display:block; }
+
+  /* nav */
+  nav { position:sticky; top:0; z-index:10; background:rgba(243,245,246,.72); backdrop-filter:blur(18px) saturate(1.6); -webkit-backdrop-filter:blur(18px) saturate(1.6); border-bottom:1px solid var(--line); }
+  nav .wrap { display:flex; align-items:center; justify-content:space-between; height:62px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:650; letter-spacing:.01em; }
+  .brand img { width:30px; height:30px; border-radius:26.6%; }
+  nav .links { display:flex; align-items:center; gap:28px; font-size:14px; color:var(--muted); }
+  nav .links a { text-decoration:none; transition:color .2s; } nav .links a:hover { color:var(--ink); }
+  .btn { display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-weight:600; font-size:14px; padding:10px 18px; border-radius:999px; transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .2s; }
+  .btn-ink { background:var(--ink); color:#fff !important; box-shadow:0 8px 24px -10px rgba(15,20,23,.6); }
+  .btn-ink:hover { transform:translateY(-1px); box-shadow:0 14px 30px -12px rgba(15,20,23,.7); }
+
+  /* hero */
+  .hero { position:relative; padding:84px 0 40px; overflow:hidden; }
+  .aura { position:absolute; inset:-200px -10% auto; height:900px; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(36% 44% at 30% 40%, rgba(8,194,158,.20), transparent 70%),
+      radial-gradient(32% 40% at 72% 32%, rgba(43,135,235,.22), transparent 70%),
+      radial-gradient(28% 34% at 55% 70%, rgba(92,200,224,.22), transparent 70%);
+    filter:blur(20px); animation:drift 18s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform:translate3d(3%, 2%, 0) scale(1.05); } }
+  .hero .wrap { position:relative; z-index:1; text-align:center; }
+  .app-icon { display:block; width:104px; height:104px; margin:0 auto 22px; border-radius:26.6%; box-shadow:0 26px 50px -22px rgba(15,20,23,.55), 0 18px 40px -26px rgba(43,135,235,.7); }
+  .eyebrow { display:inline-flex; gap:8px; align-items:center; font-size:13px; color:var(--ink2); background:rgba(255,255,255,.7); border:1px solid var(--line); border-radius:999px; padding:6px 14px; backdrop-filter:blur(8px); }
+  .eb-logo { width:19px; height:14px; flex:none; }
+  h1 { font-size:clamp(44px,6.4vw,84px); line-height:1.08; letter-spacing:-.035em; margin:22px 0 20px; font-weight:700; }
+  h1 em { font-style:normal; white-space:nowrap; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { font-size:19px; color:var(--muted); max-width:660px; margin:0 auto; }
+  .cta { display:flex; justify-content:center; gap:12px; margin-top:32px; }
+
+  /* live demo window */
+  .demo { position:relative; margin:64px auto 0; width:min(860px,100%); border-radius:22px 22px 14px 14px; background:var(--night); color:#eef2f4; text-align:left;
+    box-shadow:0 50px 100px -40px rgba(15,20,23,.55), 0 0 0 1px rgba(15,20,23,.08); overflow:hidden; }
+  .demo-bar { height:40px; display:flex; align-items:center; gap:8px; padding:0 16px; border-bottom:1px solid rgba(255,255,255,.06); }
+  .demo-bar i { width:11px; height:11px; border-radius:50%; background:#33383c; }
+  .demo-bar span { margin-left:10px; font-size:12px; color:#88939a; }
+  .demo-body { position:relative; display:flex; flex-direction:column; min-height:410px; padding:62px 40px 30px; }
+  .pill { position:absolute; top:18px; left:50%; transform:translate(-50%,-14px); opacity:0; display:flex; align-items:center; gap:8px; height:34px; padding:0 16px 0 12px; border-radius:17px; background:rgba(240,246,248,.95); color:#14191c; font-size:13px; font-weight:600; transition:opacity .35s, transform .45s cubic-bezier(.2,.9,.3,1.3); white-space:nowrap;
+    box-shadow:0 0 0 1px rgba(92,200,224,.35), 0 0 22px -4px rgba(43,135,235,.55); }
+  .pill .glyph { width:22px; height:16px; }
+  .pill.on { opacity:1; transform:translate(-50%,0); }
+  .pill .dots::after { content:"…"; }
+  .msg { font-size:14px; color:#88939a; transition:opacity .3s; }
+  .bubble { display:inline-block; margin-top:10px; padding:12px 16px; border-radius:16px; background:rgba(255,255,255,.06); font-size:15px; color:#d3dade; }
+  .heard { flex:1; margin:22px 0 18px; font-size:20px; line-height:1.6; letter-spacing:.01em; min-height:64px; transition:opacity .25s; }
+  /* tokens: appear -> (dictation) fillers struck and collapsed, AI additions grow in -> line flies into the input */
+  .heard .t { display:inline-block; vertical-align:bottom; white-space:nowrap; overflow:hidden; position:relative; opacity:0; margin-right:.3em;
+    transition:max-width .55s cubic-bezier(.6,0,.2,1), opacity .35s, margin .55s cubic-bezier(.6,0,.2,1), color .6s, transform .35s; transform:translateY(6px); }
+  .heard.say .t { margin-right:0; }
+  .heard .t.on { opacity:1; transform:none; }
+  .heard .t::after { content:""; position:absolute; left:0; top:56%; height:2.5px; width:0; border-radius:2px; background:var(--grad); transition:width .35s cubic-bezier(.6,0,.2,1); }
+  .heard .t.struck { color:#646e74; } .heard .t.struck::after { width:100%; }
+  .heard .t.gone { max-width:0 !important; opacity:0; margin-right:0; }
+  .heard.joined .t { margin-right:0; }
+  .heard .t.add { color:var(--brand-hi); margin-right:0; }
+  .heard .t.add.settle { color:#eef2f4; }
+  .flying { position:absolute; z-index:3; font-size:20px; line-height:1.6; letter-spacing:.01em; color:#eef2f4; transform-origin:0 50%;
+    transition:transform .7s cubic-bezier(.65,0,.2,1), opacity .7s; pointer-events:none; }
+  /* talk act: what the assistant did on the Mac */
+  .done { display:flex; align-items:center; gap:14px; max-height:0; opacity:0; overflow:hidden; margin:-6px 0 0; transition:max-height .5s cubic-bezier(.2,.8,.2,1), opacity .4s, margin .5s; }
+  .done.on { max-height:90px; opacity:1; margin:-6px 0 18px; }
+  .done .art { flex:none; width:52px; height:52px; border-radius:10px; background:linear-gradient(160deg,#ff9b57,#c3456b 55%,#2b2440); box-shadow:0 8px 20px -10px rgba(0,0,0,.8); }
+  .done b { display:block; font-size:15px; font-weight:600; color:#eef2f4; line-height:1.4; }
+  .done small { font-size:12.5px; color:#88939a; }
+  .eq { display:inline-flex; gap:2px; align-items:flex-end; height:12px; margin-right:6px; vertical-align:-1px; }
+  .eq i { width:3px; border-radius:2px; background:var(--grad); animation:eq .9s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay:-.3s; } .eq i:nth-child(3) { animation-delay:-.6s; }
+  @keyframes eq { 0%,100% { height:4px; } 50% { height:12px; } }
+  .input { height:58px; border-radius:16px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); display:flex; align-items:center; padding:0 18px; font-size:16px; color:#eef2f4; transition:border-color .3s, box-shadow .3s; }
+  .input.landed { border-color:rgba(26,163,199,.75); box-shadow:0 0 0 5px rgba(26,163,199,.16); }
+  .input .ph { color:#646e74; }
+  #typed { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .caret { display:inline-block; width:2px; height:20px; background:var(--brand-hi); margin-left:2px; animation:blink 1s steps(2) infinite; vertical-align:middle; }
+  @keyframes blink { 50% { opacity:0; } }
+  kbd { font:12.5px/1 -apple-system,sans-serif; padding:6px 9px; border-radius:7px; border:1px solid var(--line); background:var(--card); color:var(--ink); box-shadow:0 2px 0 rgba(15,20,23,.08); }
+
+  /* keyboard line drawing under the window: both features are one key away */
+  .kbd { position:relative; width:min(860px,100%); margin:-2px auto 0; padding:22px 26px 26px; border-radius:0 0 30px 30px;
+    background:linear-gradient(#e4e9ec, #f0f3f4); border:1.5px solid rgba(15,20,23,.12); border-top:none;
+    box-shadow:0 30px 60px -40px rgba(15,20,23,.45); text-align:left;
+    -webkit-mask:linear-gradient(to bottom, rgba(0,0,0,.55), #000 38%); mask:linear-gradient(to bottom, rgba(0,0,0,.55), #000 38%); }
+  .krow { display:flex; gap:7px; margin-top:7px; }
+  .krow.r0 { opacity:.55; } .krow.r1 { opacity:.75; }
+  .k { position:relative; height:44px; min-width:0; border-radius:9px; border:1.5px solid rgba(15,20,23,.2); background:rgba(255,255,255,.55);
+    display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--muted); white-space:nowrap;
+    box-shadow:0 2px 0 rgba(15,20,23,.10); transition:transform .12s, background .2s, color .2s, box-shadow .2s, border-color .2s; }
+  .k-mod { font-size:12px; justify-content:flex-start; padding-left:10px; }
+  .k-ud { flex-direction:column; gap:2px; font-size:8px; } .k-ud i { font-style:normal; line-height:1; }
+  .k-hot { flex-direction:column; align-items:flex-start; justify-content:space-between; padding:5px 8px; color:var(--ink); border-color:rgba(26,163,199,.75); }
+  .k-hot b { font-weight:500; font-size:14px; line-height:1; } .k-hot small { font-size:9.5px; color:var(--muted); line-height:1; }
+  .k-hot.down { background:var(--grad); border-color:transparent; color:#fff; transform:translateY(2px); box-shadow:0 0 0 6px rgba(26,163,199,.2); }
+  .k-hot.down small { color:rgba(255,255,255,.88); }
+  .tip { position:absolute; bottom:calc(100% + 12px); left:50%; transform:translateX(-50%) translateY(4px); opacity:0; font-style:normal; font-size:12px; font-weight:600; color:#fff;
+    background:var(--ink); padding:6px 10px; border-radius:8px; white-space:nowrap; box-shadow:0 8px 18px -8px rgba(15,20,23,.6); transition:opacity .25s, transform .25s; pointer-events:none; }
+  .tip::after { content:""; position:absolute; top:100%; left:50%; margin-left:-5px; border:5px solid transparent; border-top-color:var(--ink); }
+  .tip.on { opacity:1; transform:translateX(-50%); }
+  .k-hot.down .tip { background:var(--brand-d); } .k-hot.down .tip::after { border-top-color:var(--brand-d); }
+
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin:56px auto 0; width:min(860px,100%); }
+  .stats div { padding:6px 0; }
+  .stats div + div { border-left:1px solid var(--line); }
+  .stats b { display:block; font-size:34px; font-weight:700; letter-spacing:-.02em; color:var(--ink); }
+  .stats b small { font-size:.55em; color:var(--brand); margin-left:2px; }
+  .stats span { font-size:13px; color:var(--muted); }
+
+  /* sections */
+  section { padding:110px 0; }
+  .kicker { display:inline-flex; align-items:center; gap:8px; color:var(--brand-d); font-size:13px; font-weight:600; letter-spacing:.12em; }
+  .kicker::before { content:""; width:18px; height:2px; border-radius:2px; background:var(--grad); }
+  h2 { font-size:clamp(30px,3.6vw,46px); line-height:1.22; letter-spacing:-.02em; margin:14px 0 16px; font-weight:700; }
+  .sub { color:var(--muted); max-width:620px; margin:0; font-size:17px; }
+
+  .film-sec { padding-top:40px; }
+  .film { margin:0 auto; width:100%; border-radius:24px; overflow:hidden; background:#000; box-shadow:0 60px 120px -50px rgba(15,20,23,.6); }
+  .film video { display:block; width:100%; height:auto; }
+  .film-cap { display:flex; justify-content:space-between; gap:16px; margin-top:14px; font-size:13px; color:var(--muted); }
+
+  .pain { display:grid; grid-template-columns:repeat(3,1fr); gap:48px; margin-top:46px; }
+  .pain div { padding-top:4px; }
+  .pain em { display:inline-grid; place-items:center; width:40px; height:40px; border-radius:12px; background:var(--brand-l); color:var(--brand-d); font-style:normal; font-weight:700; margin-bottom:18px; }
+  .pain b { display:block; font-size:18px; margin-bottom:6px; }
+  .pain p { margin:0; color:var(--muted); font-size:15px; }
+
+  .mode { display:grid; grid-template-columns:1fr 1.15fr; gap:72px; align-items:center; margin-top:84px; }
+  .mode.flip { grid-template-columns:1.15fr 1fr; } .mode.flip .text { order:2; }
+  .mode .tag { display:inline-flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); }
+  .mode h3 { font-size:28px; line-height:1.3; letter-spacing:-.01em; margin:14px 0 12px; font-weight:700; }
+  .mode p { color:var(--muted); margin:0 0 18px; }
+  .mode ul { margin:0; padding:0; list-style:none; font-size:15px; color:var(--ink2); }
+  .mode li { padding:8px 0 8px 28px; position:relative; border-top:1px solid var(--line); }
+  .mode li::before { content:""; position:absolute; left:4px; top:17px; width:10px; height:10px; border-radius:50%; background:var(--brand-l); box-shadow:inset 0 0 0 3px var(--brand); }
+  .shot { position:relative; border-radius:26px; background:radial-gradient(120% 100% at 30% 0%, #23292d, #0f1214); padding:28px; overflow:hidden; box-shadow:0 40px 90px -45px rgba(15,20,23,.6); }
+  .shot::before { content:""; position:absolute; width:340px; height:340px; border-radius:50%; background:radial-gradient(closest-side, rgba(43,135,235,.32), transparent); top:-120px; right:-80px; }
+  .shot img { position:relative; display:block; width:100%; border-radius:12px; }
+  /* one task at a time, large enough to read; tabs switch, auto-advance while on screen */
+  .tasks { position:relative; }
+  .tabs { position:relative; display:flex; gap:6px; margin-bottom:16px; padding:4px; border-radius:999px; background:rgba(255,255,255,.06); width:max-content; max-width:100%; }
+  .tabs button { appearance:none; border:0; background:transparent; color:#9aa6ad; font:600 13px/1 -apple-system,"PingFang SC",sans-serif; padding:9px 14px; border-radius:999px; cursor:pointer; transition:background .25s, color .25s; }
+  .tabs button:hover { color:#eef2f4; }
+  .tabs button.on { background:rgba(255,255,255,.14); color:#fff; }
+  .stage { position:relative; aspect-ratio:16/10; border-radius:12px; overflow:hidden; background:#0f1214; }
+  .stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:0; opacity:0; transition:opacity .6s ease; }
+  .stage img.on { opacity:1; }
+  .said { position:relative; margin:14px 2px 0; font-size:14px; color:#c9d1d5; min-height:1.6em; }
+  .said::before { content:"你说："; color:#7d888f; }
+  .frame { position:relative; width:100%; aspect-ratio:16/10; border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,.08); }
+  .frame iframe { position:absolute; left:0; top:0; width:1280px; height:800px; border:0; transform-origin:0 0; pointer-events:none; }
+
+  .flow { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:50px; }
+  .flow::before { content:""; position:absolute; left:6%; right:6%; top:27px; height:2px; background:linear-gradient(90deg, transparent, var(--brand-l) 10%, var(--brand-l) 90%, transparent); }
+  .flow div { position:relative; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:58px 24px 24px; }
+  .flow i { position:absolute; top:14px; left:24px; width:28px; height:28px; border-radius:50%; background:var(--grad); color:#fff; font-style:normal; font-size:12px; font-weight:700; display:grid; place-items:center; box-shadow:0 0 0 6px var(--paper); }
+  .flow small { color:var(--brand-d); font-size:12px; font-weight:600; letter-spacing:.08em; }
+  .flow b { display:block; margin:6px 0 6px; font-size:17px; }
+  .flow p { margin:0; color:var(--muted); font-size:14px; }
+
+  .decisions { margin-top:46px; display:grid; grid-template-columns:1fr 1fr; gap:0 64px; }
+  .decisions div { padding:24px 0; border-top:1px solid var(--line); }
+  .decisions b { font-size:17px; }
+  .decisions b::before { content:""; display:inline-block; width:8px; height:8px; border-radius:2px; transform:rotate(45deg); background:var(--grad); margin-right:12px; vertical-align:2px; }
+  .decisions p { margin:8px 0 0; color:var(--muted); font-size:15px; }
+
+  br.m { display:none; }
+  .reveal { opacity:0; transform:translateY(18px); transition:opacity .9s cubic-bezier(.2,.8,.2,1), transform .9s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity:1; transform:none; }
+  @media (prefers-reduced-motion: reduce) { .aura { animation:none; } .reveal { opacity:1; transform:none; transition:none; } .eq i { animation:none; height:8px; } }
+  @media (max-width:860px) {
+    .pain,.flow,.decisions,.mode,.mode.flip { grid-template-columns:1fr; } .mode { gap:32px; margin-top:64px; } .mode.flip .text { order:0; }
+    .flow::before { display:none; } nav .links a:not(.btn) { display:none; } section { padding:80px 0; }
+    .demo-body { padding:58px 22px 22px; min-height:440px; } .heard, .flying { font-size:17px; }
+    .input { height:auto; min-height:58px; padding:12px 18px; line-height:1.5; font-size:14px; } #typed { white-space:normal; }
+    br.m { display:inline; } h1 { font-size:46px; } .app-icon { width:84px; height:84px; }
+    .kbd { padding:16px 10px 18px; } .krow { gap:3px; margin-top:4px; } .k { height:30px; border-radius:6px; font-size:9px; } .k-mod { font-size:8px; padding-left:4px; } .krow.r0 { display:none; }
+    .k-hot b { font-size:11px; } .k-hot small { display:none; } .k-hot { justify-content:center; align-items:center; padding:0; }
+    .stats b { font-size:24px; } .shot { padding:16px; } .tabs button { padding:8px 10px; font-size:12px; } .film-cap { flex-direction:column; gap:2px; }
+  }
+  .tabs {background:#e1e7ea; margin:0 auto 14px;}
+  .tabs button {color:#435159;} .tabs button:hover {color:#111;} .tabs button.on {background:white;color:#10191d;box-shadow:0 1px 4px #17252e24;}
+  .stage {aspect-ratio:16/9;} .stage video {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;} .stage video.on {display:block;} 
+  .tasks {min-width:0;} .demo-shot .said {margin:14px 0 0;color:#dbe2e6;}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="brandGrad" gradientUnits="userSpaceOnUse" x1="2.575" y1="0" x2="23.635" y2="0"><stop offset="0" stop-color="#08C29E"/><stop offset="1" stop-color="#2B87EB"/></linearGradient></defs>
+  <symbol id="glyph" viewBox="2.575 3.775 21.06 14.85"><g fill="none" stroke="url(#brandGrad)" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.05" d="M3.6 9.1h4.5l5.5 8.5h4"/><path stroke-width="2.05" d="M13.1 9.1h4.5"/><path stroke-width="1.31" d="M19.4 6.6a4.2 4.2 0 0 1 0 5"/><path stroke-width="1.31" d="M21.6 4.8a7.4 7.4 0 0 1 0 8.6"/></g></symbol>
+</svg>
+
+<nav><div class="wrap">
+  <div class="brand"><img src="img/icon.png?v=3" alt="">AI 对讲机</div>
+  <div class="links"><a href="#film">宣传片</a><a href="#modes">能做什么</a><a href="#how">怎么做到的</a><a href="#design">设计取舍</a><a class="btn btn-ink" href="#film">看宣传片</a></div>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="aura"></div>
+  <div class="wrap">
+    <img class="app-icon" src="img/icon.png?v=3" alt="AI 对讲机图标">
+    <span class="eyebrow"><svg class="eb-logo" viewBox="2.575 3.775 21.06 14.85" fill="none" stroke="url(#brandGrad)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 9.1h4.5l5.5 8.5h4" stroke-width="2.05"/><path d="M13.1 9.1h4.5" stroke-width="2.05"/><path d="M19.4 6.6a4.2 4.2 0 0 1 0 5" stroke-width="1.31"/><path d="M21.6 4.8a7.4 7.4 0 0 1 0 8.6" stroke-width="1.31"/></svg>macOS 工具 · AI NATIVE 体验设计师王鹏飞设计</span>
+    <h1>一句话，<br class="m"><em>直接操控</em><br>你的电脑</h1>
+    <p class="lead">点按右 ⌘ 说一句话，它替你查天气、开文件夹、翻邮件、放音乐；按住右 ⌥ 说话，整理好的文字直接填进任何一个输入框。</p>
+    <div class="cta"><a class="btn btn-ink" href="#film">看 35 秒宣传片</a></div>
+
+    <div class="demo reveal in" aria-label="对讲和听写演示">
+      <div class="demo-bar"><i></i><i></i><i></i><span id="barTitle">AI 对讲机</span></div>
+      <div class="demo-body">
+        <div class="pill" id="pill"><svg class="glyph" aria-hidden="true"><use href="#glyph"/></svg><span id="pillText">在听</span><span class="dots"></span></div>
+        <div class="msg" id="msg">AI<br><span class="bubble" id="bubble">今天想让我帮你做点什么？</span></div>
+        <div class="heard" id="heard"></div>
+        <div class="done" id="done"><span class="art"></span><span><b>游走记忆的时间</b><small><span class="eq"><i></i><i></i><i></i></span>汽水音乐 · 正在播放</small></span></div>
+        <div class="input" id="input"><span class="ph" id="ph">输入消息…</span><span id="typed"></span><i class="caret"></i></div>
+      </div>
+    </div>
+
+    <div class="kbd" aria-hidden="true">
+      <div class="krow r0"><span class="k k-mod" style="flex:1.5">Tab</span><span class="k" style="flex:1">Q</span><span class="k" style="flex:1">W</span><span class="k" style="flex:1">E</span><span class="k" style="flex:1">R</span><span class="k" style="flex:1">T</span><span class="k" style="flex:1">Y</span><span class="k" style="flex:1">U</span><span class="k" style="flex:1">I</span><span class="k" style="flex:1">O</span><span class="k" style="flex:1">P</span><span class="k" style="flex:1">[</span><span class="k" style="flex:1">]</span><span class="k k-mod" style="flex:1.5">\</span></div>
+      <div class="krow r1"><span class="k k-mod" style="flex:1.8">Caps</span><span class="k" style="flex:1">A</span><span class="k" style="flex:1">S</span><span class="k" style="flex:1">D</span><span class="k" style="flex:1">F</span><span class="k" style="flex:1">G</span><span class="k" style="flex:1">H</span><span class="k" style="flex:1">J</span><span class="k" style="flex:1">K</span><span class="k" style="flex:1">L</span><span class="k" style="flex:1">;</span><span class="k" style="flex:1">'</span><span class="k k-mod" style="flex:2.2">Return</span></div>
+      <div class="krow r2"><span class="k k-mod" style="flex:2.4">Shift</span><span class="k" style="flex:1">Z</span><span class="k" style="flex:1">X</span><span class="k" style="flex:1">C</span><span class="k" style="flex:1">V</span><span class="k" style="flex:1">B</span><span class="k" style="flex:1">N</span><span class="k" style="flex:1">M</span><span class="k" style="flex:1">,</span><span class="k" style="flex:1">.</span><span class="k" style="flex:1">/</span><span class="k k-mod" style="flex:2.6">Shift</span></div>
+      <div class="krow r3"><span class="k k-mod" style="flex:1">fn</span><span class="k k-mod" style="flex:1">⌃</span><span class="k k-mod" style="flex:1.2">⌥</span><span class="k k-mod" style="flex:1.5">⌘</span><span class="k" style="flex:6"></span><span class="k k-hot" id="cmdKey" style="flex:1.5"><b>⌘</b><small>command</small><em class="tip" id="cmdTip">点一下</em></span><span class="k k-hot" id="optKey" style="flex:1.2"><b>⌥</b><small>option</small><em class="tip" id="optTip">按住说话</em></span><span class="k" style="flex:1">◀</span><span class="k k-ud" style="flex:1"><i>▲</i><i>▼</i></span><span class="k" style="flex:1">▶</span></div>
+    </div>
+
+    <div class="stats">
+      <div><b>一句话</b><span>直接操控你的 Mac</span></div>
+      <div><b>0.2<small>秒</small></b><span>本地语音识别</span></div>
+      <div><b>任意</b><span>输入框都能填</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="film" class="film-sec reveal"><div class="wrap">
+  <figure class="film"><video controls playsinline preload="none" poster="img/film-poster.jpg?v=2" width="1920" height="1080"><source src="img/film-4k.mp4?v=3" type="video/mp4" media="(min-width: 900px)"><source src="img/film.mp4?v=3" type="video/mp4">你的浏览器不支持视频播放。</video></figure>
+  <div class="film-cap"><span>产品宣传片 · 35 秒 · 4K · 有声音</span><span>问天气 · 开文件夹 · 查邮件 · 听写 · 润色 · 放音乐</span></div>
+</div></section>
+
+<section class="reveal"><div class="wrap">
+  <div class="kicker">为什么做</div>
+  <h2>电脑上的小事，<br>说一句就该办完。</h2>
+  <div class="pain">
+    <div><em>01</em><b>小事也要点来点去</b><p>查个天气、找个文件夹、翻一封邮件，每件都要切窗口、找按钮、点好几下。</p></div>
+    <div><em>02</em><b>输入框没有语音</b><p>很多 AI 和工具的输入框里没有麦克风按钮，长需求只能一个字一个字地敲。</p></div>
+    <div><em>03</em><b>又不想离开当前工作</b><p>不想为了说一句话切窗口、开网页。最好按一下键就行，用完就走。</p></div>
+  </div>
+</div></section>
+
+<section id="modes" class="reveal"><div class="wrap">
+  <div class="kicker">能做什么</div>
+  <h2>点一下对讲，按住听写，<br>还有一个能“打电话”的网页。</h2>
+
+  <div class="mode">
+    <div class="text">
+      <span class="tag"><kbd>点按右 ⌘</kbd>对讲</span>
+      <h3>说一句话，它替你动手</h3>
+      <p>点一下右 ⌘ 就开始对讲，说完它直接操作你的 Mac：查天气、打开文件夹、在 Gmail 里找到那封邮件、打开汽水音乐放首歌，再用自然的声音告诉你结果。</p>
+      <ul><li>一通对讲里可以连着说好几件事，再点一下就暂停</li><li>记得你们聊过什么，也能读写电脑上的文件、查资料</li><li>每天的对话自动整理成 Obsidian 笔记</li></ul>
+    </div>
+    <div class="tasks" id="tasks"><div class="tabs" role="group" aria-label="选择演示场景"><button class="on" data-i="0">问天气</button><button data-i="1">开文件夹</button><button data-i="2">查邮件</button><button data-i="3">放音乐</button></div><div class="shot demo-shot"><div class="stage"><video class="scene on" aria-label="问天气" muted playsinline preload="metadata" poster="img/demo-weather.jpg?v=10" src="img/demo-weather.mp4?v=10"></video><video class="scene " aria-label="开文件夹" muted playsinline preload="none" poster="img/demo-folder.jpg?v=10" src="img/demo-folder.mp4?v=10"></video><video class="scene " aria-label="查邮件" muted playsinline preload="none" poster="img/demo-mail.jpg?v=10" src="img/demo-mail.mp4?v=10"></video><video class="scene " aria-label="放音乐" muted playsinline preload="none" poster="img/demo-music.jpg?v=10" src="img/demo-music.mp4?v=10"></video></div><p class="said" id="said">“北京今天天气怎么样？”</p></div></div>
+  </div>
+
+  <div class="mode flip">
+    <div class="text">
+      <span class="tag"><kbd>按住右 ⌥</kbd>听写</span>
+      <h3>说完，校准好，直接填进输入框</h3>
+      <p>备忘录、微信、飞书、浏览器，哪里有输入框就填到哪里。短句松手就填；长句先去掉口头禅、补字、加标点，再填进去。</p>
+      <ul><li>光标不在输入框，也会自动找到它</li><li>屏幕上只出现一个小胶囊，不打扰</li><li>没填进去绝不丢字：留在剪贴板，⌘V 即可</li></ul>
+    </div>
+    <div class="shot"><img src="img/shot-notes.jpg" alt="在备忘录里听写" loading="lazy"></div>
+  </div>
+
+  <div class="mode">
+    <div class="text">
+      <span class="tag"><kbd>网页版</kbd>通话</span>
+      <h3>像打电话一样一来一回</h3>
+      <p>点一下就开始，说完停三秒自动发送；它说话时你直接开口，它就停下来听你说。还能拖进图片让它一起看。</p>
+      <ul><li>和 App 共用同一通电话、同一套设置</li><li>说话时光环随音量起伏</li></ul>
+    </div>
+    <div class="shot"><div class="frame" id="frame"><iframe src="call/" title="网页版演示" tabindex="-1"></iframe></div></div>
+  </div>
+</div></section>
+
+<section id="how" class="reveal"><div class="wrap">
+  <div class="kicker">怎么做到的</div>
+  <h2>能放在本地的都放在本地，<br>只有“思考”交给大模型。</h2>
+  <p class="sub">识别在你的 Mac 上完成，录音不出设备；朗读按句子提前准备，上一句还没念完，下一句已经好了。</p>
+  <div class="flow">
+    <div><i>1</i><small>收音</small><b>确定要说才开麦</b><p>轻按不会惊动系统的录音提示；对讲时自动判断你什么时候说完。</p></div>
+    <div><i>2</i><small>识别</small><b>本地 SenseVoice</b><p>9 秒的话 0.2 秒转成文字，专有名词自动纠错。</p></div>
+    <div><i>3</i><small>思考和动手</small><b>AI 助手</b><p>带着长期记忆和你的项目，能操作 App、读写文件；一通对讲就是一段连续的上下文。</p></div>
+    <div><i>4</i><small>朗读</small><b>神经音色</b><p>逐句合成、提前缓存，1–2 倍语速可调；豆包音色已预留好接入。</p></div>
+  </div>
+</div></section>
+
+<section id="design" class="reveal"><div class="wrap">
+  <div class="kicker">设计取舍</div>
+  <h2>每一个细节，都是用出来的问题。</h2>
+  <div class="decisions">
+    <div><b>对讲用点按，听写用按住</b><p>对讲是一来一回的对话，点一下开始、再点一下暂停，中间不用一直按着；听写是一句话的事，按住说、松手填，什么时候说完由人决定。</p></div>
+    <div><b>听写去掉了“确认”这一步</b><p>文字进了输入框也不会马上发出去，目标输入框本身就是确认的地方，没必要再确认一次。</p></div>
+    <div><b>只留一个小胶囊</b><p>不管是对讲还是听写，屏幕上只有顶部一个胶囊，显示在听、在做、在说，做完就收起。</p></div>
+    <div><b>失败了也不能丢字</b><p>找不到输入框时，文字留在剪贴板并告诉你，宁可多一步，也不让你重说一遍。</p></div>
+    <div><b>轻按不开麦克风</b><p>每次开麦，菜单栏都会冒出提示点、把别的图标挤动，所以只有确定要说话才打开。</p></div>
+    <div><b>不碰别人的声音</b><p>录音时的人声处理会压低整台电脑的音量，现在每次录完就关掉，也不再压低其他 App。</p></div>
+  </div>
+</div></section>
+
+<script>
+  (() => {
+    const root=document.querySelector('#tasks'), buttons=[...root.querySelectorAll('button')], clips=[...root.querySelectorAll('video')];
+    const words=['“北京今天天气怎么样？”','“帮我打开 BU design 文件夹。”','“打开 Gmail，看看 T3 Code 发来的邮件。”','“打开汽水音乐。”'];
+    const motion=matchMedia('(prefers-reduced-motion: reduce)'); let current=0,visible=false;
+    function sync(){ clips.forEach((v,i)=>{const active=i===current; v.classList.toggle('on',active); buttons[i].setAttribute('aria-pressed',active); buttons[i].classList.toggle('on',active); if(active && visible && !document.hidden && !motion.matches) v.play().catch(()=>{}); else v.pause(); }); }
+    const go=i=>{current=i; clips[i].preload='auto'; clips[i].currentTime=0; document.querySelector('#said').textContent=words[i]; sync();};
+    buttons.forEach((b,i)=>b.onclick=()=>go(i));
+    // After a clip plays through once, advance to the next scene (wraps around)
+    clips.forEach((v,i)=>v.addEventListener('ended',()=>{ if(i===current) go((i+1)%clips.length); }));
+    new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync();}).observe(root); document.addEventListener('visibilitychange',sync); motion.addEventListener('change',sync);sync();
+  })();
+  const fit = () => { const f = document.getElementById('frame'); f.querySelector('iframe').style.transform = `scale(${f.clientWidth / 1280})`; };
+  addEventListener('resize', fit); fit();
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // Looping hero demo, two acts:
+  // 1) tap right ⌘ -> pill "listening" -> the request appears -> "doing" -> the result shows up -> "speaking"
+  // 2) hold right ⌥ -> words appear -> fillers struck and removed -> AI adds the missing bits ->
+  //    the clean sentence flies down into the input box.
+  const $ = id => document.getElementById(id);
+  const ASK = ['帮我', '打开', '汽水音乐', '，', '放首歌'];
+  const TOKS = [['嗯', 'f'], ['那个', 'f'], ['帮我把明天下午两点的面试'], ['，', 'a'], ['就是', 'f'], ['提前十分钟提醒我测'], ['试', 'a'], ['一下设备'], ['。', 'a']];
+  const CLEAN = '帮我把明天下午两点的面试，提前十分钟提醒我测试一下设备。';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tips = { cmd: $('cmdTip'), opt: $('optTip') };
+  const tip = (key, text) => { for (const k in tips) tips[k].classList.toggle('on', k === key); if (key) tips[key].textContent = text; };
+  const pill = (text) => { if (text) { $('pillText').textContent = text; $('pill').classList.add('on'); } else $('pill').classList.remove('on'); };
+
+  function reset() {
+    $('typed').textContent = ''; $('ph').style.display = ''; $('input').classList.remove('landed');
+    $('done').classList.remove('on'); $('msg').style.opacity = 1;
+    $('bubble').textContent = '今天想让我帮你做点什么？';
+    const heard = $('heard'); heard.className = 'heard'; heard.style.opacity = 1; heard.innerHTML = '';
+    $('cmdKey').classList.remove('down'); $('optKey').classList.remove('down'); pill('');
+  }
+
+  async function talk() {
+    reset();
+    const heard = $('heard'); heard.classList.add('say');
+    heard.innerHTML = ASK.map(w => `<span class="t">${w}</span>`).join('');
+    tip('cmd', '点一下');
+    await wait(1300);
+    $('cmdKey').classList.add('down'); await wait(200); $('cmdKey').classList.remove('down');
+    tip('cmd', '对讲已开始'); pill('在听');
+    await wait(500);
+    for (const el of heard.children) { el.classList.add('on'); await wait(300); }
+    await wait(500);
+    pill('在做：打开汽水音乐');
+    await wait(1500);
+    $('done').classList.add('on');
+    await wait(500);
+    pill('在说'); $('bubble').textContent = '好，汽水音乐已经开始放了。';
+    await wait(2400);
+    pill(''); tip('cmd', '再点一下就暂停');
+    await wait(1600);
+    heard.style.opacity = 0; $('done').classList.remove('on'); $('msg').style.opacity = 0;
+    await wait(500);
+  }
+
+  async function dictate() {
+    reset();
+    const heard = $('heard'), body = document.querySelector('.demo-body'), input = $('input');
+    $('bubble').textContent = '今天想先推进哪一件事？';
+    heard.innerHTML = TOKS.map(([w, k]) => `<span class="t${k ? ' ' + k : ''}">${w}</span>`).join('');
+    const spans = [...heard.children];
+    spans.forEach(el => { el.style.maxWidth = (el.classList.contains('a') ? 0 : el.scrollWidth + 2) + 'px'; });
+    tip('opt', '按住说话');
+    await wait(1400);
+    // hold: words come in one by one
+    $('optKey').classList.add('down'); tip('opt', '按住…正在听');
+    pill('听写中');
+    for (const el of spans) { if (el.classList.contains('a')) continue; el.classList.add('on'); await wait(380); }
+    await wait(300);
+    // release: polish
+    $('optKey').classList.remove('down'); tip('opt', '松手');
+    pill('润色中');
+    await wait(450);
+    spans.filter(el => el.classList.contains('f')).forEach((el, i) => setTimeout(() => el.classList.add('struck'), i * 140));
+    await wait(900);
+    spans.filter(el => el.classList.contains('f')).forEach(el => el.classList.add('gone'));
+    heard.classList.add('joined');
+    await wait(650);
+    spans.filter(el => el.classList.contains('a')).forEach((el, i) => setTimeout(() => {
+      el.style.maxWidth = el.scrollWidth + 2 + 'px'; el.classList.add('on');
+    }, i * 160));
+    await wait(1000);
+    spans.filter(el => el.classList.contains('a')).forEach(el => el.classList.add('settle'));
+    await wait(700);
+    // fly: the corrected line shrinks and drops into the input box
+    pill('');
+    $('ph').style.display = 'none'; // measure the landing spot without the placeholder
+    const from = heard.getBoundingClientRect(), box = body.getBoundingClientRect(), to = $('typed').getBoundingClientRect(), inp = input.getBoundingClientRect();
+    const fly = document.createElement('div');
+    fly.className = 'flying'; fly.textContent = CLEAN;
+    fly.style.left = (from.left - box.left) + 'px'; fly.style.top = (from.top - box.top) + 'px'; fly.style.width = from.width + 'px';
+    body.appendChild(fly);
+    const fs = parseFloat(getComputedStyle(input).fontSize) / parseFloat(getComputedStyle(fly).fontSize);
+    const dx = (to.left - from.left), dy = (inp.top + inp.height / 2) - (from.top + fly.offsetHeight / 2);
+    heard.style.opacity = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => { fly.style.transform = `translate(${dx}px, ${dy}px) scale(${fs})`; }));
+    await wait(700);
+    fly.remove();
+    $('typed').textContent = CLEAN; input.classList.add('landed');
+    tip('opt', '已填进输入框');
+    await wait(500); input.classList.remove('landed');
+    await wait(2300);
+    $('msg').style.opacity = 0; $('typed').textContent = ''; $('ph').style.display = '';
+    await wait(400);
+  }
+
+  async function loop() { for (;;) { await talk(); await dictate(); } }
+  if (reduced) {
+    $('heard').classList.add('say'); $('heard').innerHTML = ASK.map(w => `<span class="t on">${w}</span>`).join('');
+    $('done').classList.add('on'); $('bubble').textContent = '好，汽水音乐已经开始放了。'; tip('cmd', '点一下');
+  } else loop();
+</script>
+<script defer src="track.js?v=2"></script>
+</body>
+</html>
